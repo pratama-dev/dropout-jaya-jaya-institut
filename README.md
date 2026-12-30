@@ -1,54 +1,68 @@
 # Student Dropout Early Detection Dashboard | Jaya Jaya Institut
 
-[![Streamlit App](https://img.shields.io/badge/Live%20App-Streamlit-58A6FF?logo=streamlit&logoColor=white)](https://example.com)
-[![Tableau Public](https://img.shields.io/badge/Tableau%20Public-Dashboard-3FB984?logo=tableau&logoColor=white)](https://example.com)
+[![Streamlit App](https://img.shields.io/badge/Live%20App-Streamlit-58A6FF?logo=streamlit&logoColor=white)](https://dropout-jaya-jaya-institut-submission.streamlit.app/)
+[![Tableau Public](https://img.shields.io/badge/Tableau%20Public-Dashboard-3FB984?logo=tableau&logoColor=white)](https://public.tableau.com/views/DashboardAttritionJayaJayaMaju/Dashboard1)
 
-> **Catatan:** Tautan Live App dan Tableau Public di atas masih menggunakan placeholder (`https://example.com`). Perbarui dengan URL publikasi setelah deployment selesai.
+**Tautan Cepat:**
+- **Live Streamlit App:** [dropout-jaya-jaya-institut-submission.streamlit.app](https://dropout-jaya-jaya-institut-submission.streamlit.app/)
+- **Tableau Public Dashboard:** [DashboardAttritionJayaJayaMaju](https://public.tableau.com/views/DashboardAttritionJayaJayaMaju/Dashboard1)
 
 ## Ringkasan Proyek
 
-Dashboard analitik akademik untuk deteksi dini risiko dropout mahasiswa di Jaya Jaya Institut. Aplikasi ini membantu tim akademik dan pembimbing mengidentifikasi mahasiswa berisiko putus studi lebih awal sehingga intervensi bimbingan dapat diprioritaskan secara terukur.
+Proyek ini merupakan submission kelas Dicoding **Belajar Penerapan Data Science (kode a590)** untuk menyelesaikan permasalahan retensi mahasiswa di Jaya Jaya Institut menggunakan dataset *Predict students' dropout and academic success* (UCI). Dari **4.424 data mahasiswa**, tercatat **1.421 mahasiswa dropout** dengan rasio dropout **32,1%** (2.209 lulus dan 794 masih aktif).
 
-### Masalah Bisnis
+Aplikasi ini menggabungkan dashboard analitik eksploratif dengan sistem deteksi dini berbasis Machine Learning untuk membantu pembimbing akademik memprioritaskan mahasiswa yang perlu dihubungi lebih awal.
 
-Jaya Jaya Institut menghadapi tantangan tingkat retensi mahasiswa yang cukup tinggi. Dari total **4.424 mahasiswa**, tercatat **1.421 mahasiswa dropout** dengan rasio dropout **32,1%** (2.209 lulus dan 794 masih aktif). Tanpa sistem pemeringkatan risiko, pembimbing akademik kesulitan menentukan mahasiswa mana yang perlu dihubungi terlebih dahulu.
+## Metodologi & Evaluasi Model
 
-Model Machine Learning (Logistic Regression dengan `class_weight` seimbang) dilatih pada data historis untuk menghasilkan skor risiko per mahasiswa sesuai tahap ketersediaan data akademik (Saat Masuk, Semester 1, dan Semester 2). Skor ini berfungsi sebagai alat bantu prioritas bimbingan, bukan vonis kepastian dropout.
+- **Pendekatan Masalah:** Klasifikasi biner **Dropout (`1`)** melawan **non-Dropout (`Graduate` + `Enrolled` = `0`)**.
+- **Pemisahan & Validasi Data:** Pembagian data latih dan data uji **80/20** (`random_state=42`) dengan menjaga data uji 20% terisolasi ketat tanpa *data leakage*. Evaluasi pada data latih menggunakan **5-fold `StratifiedKFold`** (`shuffle=True`, `random_state=42`) dengan stratifikasi pada 3 kelas `Status`.
+- **Arsitektur Model:** Logistic Regression dengan `class_weight="balanced"`, dilatih terpisah untuk tiga tahap ketersediaan data akademik.
 
-## Fitur Utama
+| Tahap Model | Cakupan Data | PR-AUC (5-Fold CV Latih) | Catatan Operasi |
+| :--- | :--- | :---: | :--- |
+| **Set A** | Data saat masuk | `0,727` | Paling dini, sinyal paling terbatas |
+| **Set B** | Ditambah hasil semester 1 | `0,848` | Keseimbangan terbaik untuk deteksi dini (`precision 0,73` pada `recall 0,80`; `precision 0,56` pada `recall 0,90`) |
+| **Set C** | Ditambah hasil semester 2 | `0,880` | Akurasi tertinggi, namun sebagian sinyal muncul terlambat |
+
+## Fitur Utama Aplikasi
 
 Aplikasi Streamlit terbagi menjadi tiga tab analitik utama:
 
 ### 1. Ringkasan & Analisis Risiko
-- **KPI Ringkasan Institusi**: total mahasiswa, total dropout, rasio dropout, serta jumlah mahasiswa lulus dan aktif.
-- **Visualisasi Interaktif (Plotly)**: proporsi status akademik (donut chart) dan 10 program studi dengan rasio dropout tertinggi (bar chart).
-- **Titik Operasi Model**: perbandingan threshold, recall, precision, persentase mahasiswa ditandai, dan PR-AUC pada data uji untuk setiap tahap dan mode (`Sensitif` dan `Seimbang`).
+- **KPI Ringkasan Institusi:** total mahasiswa, total dropout, rasio dropout, serta jumlah lulus dan aktif.
+- **Visualisasi Interaktif (Plotly):** proporsi status akademik (donut chart) dan 10 program studi dengan rasio dropout tertinggi (bar chart).
+- **Titik Operasi Model:** tabel ringkasan threshold, recall, precision, persentase mahasiswa ditandai, dan PR-AUC pada data uji per tahap dan mode (`Sensitif` dan `Seimbang`).
 
 ### 2. Prediksi Mahasiswa Baru
-- **Prediksi Individu Real-time**: formulir terstruktur (pendaftaran, keuangan, latar belakang orang tua, dan performa semester) dengan validasi input ketat.
-- **Skor & Indikator Risiko**: metrik skor terhadap threshold aktif, badge status (`High Risk`, `Moderate Risk`, `Low Risk`), gauge visual, dan ringkasan faktor kontribusi (log-odds) yang menaikkan atau menurunkan skor.
-- **Prediksi Massal (CSV)**: unduh templat CSV per tahap, unggah berkas batch, ringkasan KPI hasil pemrosesan, dan unduh tabel hasil prediksi.
+- **Prediksi Individu Real-time:** formulir terstruktur (pendaftaran, keuangan, latar belakang orang tua, dan performa semester) dengan validasi input ketat.
+- **Skor & Indikator Risiko:** skor terhadap threshold aktif, badge status (`High Risk`, `Moderate Risk`, `Low Risk`), gauge visual, serta kontribusi fitur (log-odds) yang menggeser skor.
+- **Prediksi Massal (CSV):** unduh templat CSV per tahap, unggah berkas batch, ringkasan KPI hasil pemrosesan, dan unduh hasil prediksi.
 
 ### 3. Eksplorasi Data
-- Filter interaktif berdasarkan status akademik, program studi, dan rentang usia saat masuk.
-- Pratinjau tabel data historis dan ekspor hasil filter ke format CSV.
+- Filter interaktif berdasarkan status akademik, program studi, dan rentang usia saat masuk, lengkap dengan ekspor CSV.
 
 ## Temuan Utama Analisis
 
-- Tingkat dropout keseluruhan mencapai **32,1%** dari 4.424 mahasiswa.
-- Faktor akademik awal sangat membedakan risiko: mahasiswa dengan **0 MK lulus di semester 1** memiliki tingkat dropout **79,4%**, sedangkan mahasiswa yang lulus **5-6 MK** hanya **13,8%**.
-- Faktor keuangan berkorelasi kuat dengan dropout: mahasiswa dengan biaya kuliah **menunggak** mencatat tingkat dropout **86,6%** (dibanding **24,7%** pada yang lunas), dan **penerima beasiswa** jauh lebih rendah (**12,2%** vs **38,7%** bukan penerima).
-- Model **Tahap B (sampai semester 1)** memberikan keseimbangan terbaik untuk deteksi dini sebelum mahasiswa terlambat ditangani.
+- Rasio dropout keseluruhan mencapai **32,1%** dari 4.424 mahasiswa.
+- Performa akademik semester 1 membedakan risiko secara tajam: mahasiswa dengan **0 MK lulus di semester 1** mencatat tingkat dropout **79,4%**, dibanding **13,8%** pada mahasiswa yang lulus **5-6 MK**.
+- Indikator keuangan berkorelasi kuat dengan dropout: mahasiswa dengan biaya kuliah **menunggak** mencatat dropout **86,6%** (vs **24,7%** yang lunas), sementara **penerima beasiswa** jauh lebih rendah (**12,2%** vs **38,7%** bukan penerima).
 
-## Tech Stack
+## Keputusan Etis & Keterbatasan
 
-- **Bahasa**: Python 3
-- **Aplikasi Web**: Streamlit (`1.24.1`)
-- **Pengolahan Data**: pandas, numpy, scipy, pyarrow
-- **Visualisasi**: Plotly, Matplotlib, Seaborn
-- **Machine Learning**: scikit-learn, joblib
+- **Keputusan Etis:** Fitur `Gender` sengaja tidak dimasukkan ke dalam pemodelan untuk menghindari bias berbasis jenis kelamin dalam penentuan prioritas bimbingan.
+- **Keterbatasan:**
+  - Hubungan antar fitur di dalam analisis dan model bersifat korelasional, bukan sebab-akibat.
+  - Beberapa program studi atau subkelompok memiliki ukuran sampel kecil (misalnya `Course 33` hanya berjumlah 12 mahasiswa).
+  - Mahasiswa berstatus `Enrolled` belum diketahui hasil akhirnya apakah akan lulus atau dropout.
 
-Seluruh versi dependensi tercantum lengkap pada `requirements.txt`.
+## Tech Stack & Kompatibilitas
+
+- **Bahasa & Runtime:** Python **3.9 hingga 3.11**
+- **Aplikasi Web & Visualisasi:** Streamlit (`1.24.1`), Plotly (`5.18.0`), Matplotlib, Seaborn
+- **Pengolahan Data & ML:** `scikit-learn==1.2.2`, `numpy<2`, `pandas<2.3`, `scipy`, `joblib==1.3.1`, `pyarrow<15`
+
+Seluruh versi dependensi tercantum lengkap di `requirements.txt` untuk menjaga kompatibilitas deserialisasi artefak model `joblib` dan reproduktibilitas hasil.
 
 ## Preview / Screenshots
 
@@ -66,7 +80,7 @@ Seluruh versi dependensi tercantum lengkap pada `requirements.txt`.
    cd dropout-jaya-jaya-institut
    ```
 
-2. Buat dan aktifkan virtual environment:
+2. Buat dan aktifkan virtual environment (disarankan Python 3.9 - 3.11):
    ```bash
    python -m venv venv
    venv\Scripts\activate
@@ -86,4 +100,4 @@ Seluruh versi dependensi tercantum lengkap pada `requirements.txt`.
 
 ## Lisensi
 
-Proyek ini disusun untuk keperluan portofolio analisis data dan sistem pendukung keputusan akademik di Jaya Jaya Institut.
+Proyek ini disusun untuk keperluan submission dan portofolio data science pada kasus retensi mahasiswa Jaya Jaya Institut.
